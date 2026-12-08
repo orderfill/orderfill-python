@@ -1,0 +1,32 @@
+[project]
+name = "orderfill"
+version = "0.1.0"
+description = "OrderFill: trade your own MT5 account from anywhere, by canonical symbol name"
+readme = "README.md"
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27", "websockets>=13"]
+
+[project.urls]
+Homepage = "https://orderfill.trade"
+Documentation = "https://orderfill.trade/docs/sdks/python"
+Repository = "https://github.com/orderfill/orderfill-python"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "mypy>=1.11"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orderfill"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+strict = true
+files = ["src"]
