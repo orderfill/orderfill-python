@@ -48,6 +48,9 @@ class StandIn:
             return httpx.Response(200, json={"result": {"ok": True, "ticket": "rest-1", "price": 1.1, "message": "done"}})
         if path == f"/v1/accounts/{ID}/health":
             return self.health.pop(0) if self.health else httpx.Response(200, json=HEALTHY)
+        if request.method == "GET" and path == f"/v1/accounts/{ID}":
+            # After the login the broker's name is known (an empty label is filled from it).
+            return httpx.Response(200, json={"account": {**ACCOUNT, "label": "JOHN DOE"}})
         if path == f"/v1/accounts/{ID}/executions":
             return httpx.Response(200, json={"executions": []})
         return httpx.Response(404, json={"error": "not_found", "message": "no"})
@@ -132,6 +135,15 @@ async def test_connect_twice_is_the_same_account_and_waits_until_it_can_trade(se
     again = await client.connect(login="49867700", password="pw", server="S")
     assert again.id == first.id and not again.created
     assert again.account.login == "49867700"
+    await client.close()
+
+
+async def test_connect_hands_back_the_account_as_it_is_after_the_login(server: StandIn) -> None:
+    client = make(server)
+    account = await client.connect(login="49867700", password="pw", server="S")
+    assert account.account.label == "JOHN DOE"
+    later = await client.connect(login="49867700", password="pw", server="S", wait=False)
+    assert later.account.label is None  # no wait, no login yet: as saved
     await client.close()
 
 

@@ -355,6 +355,12 @@ class OrderFill:
                     },
                 )
             await asyncio.sleep(min(_POLL_S, max(0.0, deadline - loop.time())))
+        # The login fills in what only the broker knows (an empty label becomes the
+        # account's name), so hand back the account as it is now.
+        try:
+            account.account = await account.get()
+        except OrderFillError:
+            pass
         account._set_state("ready")
         return account
 

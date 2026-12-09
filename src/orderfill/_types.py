@@ -239,6 +239,19 @@ class Instrument:
 
 
 @dataclass(frozen=True)
+class Connecting:
+    """What a connect under way is doing. Steps, in order: preparing, finding_server, logging_in."""
+
+    stage: str
+    #: Unix milliseconds when this stage began.
+    started_at: int
+    #: Which try this is, from 1.
+    attempt: int
+    #: True when the broker is slower to answer than usual.
+    slow: bool | None = None
+
+
+@dataclass(frozen=True)
 class Health:
     """Whether the account can trade right now."""
 
@@ -249,6 +262,8 @@ class Health:
     build: int
     #: The account's engine session: READY, or DEGRADED while it reconnects to the broker.
     state: str | None = None
+    #: While a connect is under way (``health(wake=False)`` on an account not connected yet).
+    connecting: Connecting | None = None
 
 
 @dataclass(frozen=True)
