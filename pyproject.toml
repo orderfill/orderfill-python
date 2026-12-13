@@ -1,16 +1,26 @@
 [project]
 name = "orderfill"
-version = "0.1.0"
-description = "OrderFill: trade your own MT5 account from anywhere, by canonical symbol name"
+version = "1.0.0"
+description = "Client for OrderFill, the trading API for quantitative and automated trading"
 readme = "README.md"
 license = "LicenseRef-PolyForm-Shield-1.0.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["httpx>=0.27", "websockets>=13"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
 
 [project.urls]
 Homepage = "https://orderfill.trade"
-Documentation = "https://orderfill.trade/docs/sdks/python"
+Documentation = "https://docs.orderfill.trade/sdks/python"
 Repository = "https://github.com/orderfill/orderfill-python"
 
 [project.optional-dependencies]

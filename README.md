@@ -157,12 +157,19 @@ every official SDK, in Python's case.
 | `account.place_order(symbol, side, volume, kind=, price=, stop_loss=, take_profit=, comment=, magic=)` | Market, limit or stop. |
 | `account.check_order(...)` | What the broker would say, margin included. Needs only `read`. |
 | `account.cancel_order(ticket)` | Cancel a working order. |
-| `account.modify_position(ticket, stop_loss=, take_profit=)` | Move stops. |
-| `account.close_position(ticket, volume=)` | Close all or part of a position. |
-| `account.close_positions(symbol=, filter=)` | Bulk close; `filter` is `"profitable"` or `"losing"`. |
+| `account.modify_position(ticket, stop_loss=, take_profit=)` | Move stops (price, `_pips` or `_percent`). |
+| `account.close_position(ticket, volume=, percent=)` | Close all or part of a position. |
+| `account.close_positions(symbol=, filter=, percent=)` | Bulk close; `filter` is `"profitable"` or `"losing"`. |
 | `account.close_all` / `close_profitable` / `close_losing(symbol)` | The same, by filter. |
 | `account.set_symbol_map({"XAUUSD": ["XAUUSDm", "GOLD"]})` | Your broker's spellings, tried in order. Also accepted by `connect()` and `add_account()` as `symbol_map=`. |
 | `account.modify_order(ticket, price=, stop_loss=, take_profit=)` | Move a pending order. Anything left out is kept. |
+
+A stop can be a price (`stop_loss`), a distance in pips (`stop_loss_pips`) or a percent of the entry price (`stop_loss_percent`); the same for `take_profit`. Give each stop one way only. A close can be by lots or by percent, not both.
+
+```python
+await account.place_order("XAUUSD", "buy", 0.1, stop_loss_pips=20, take_profit_percent=1)
+await account.close_position(ticket, percent=50)  # half, rounded down to the lot step
+```
 
 **Team**: `client.team.get()`, `.mine()`, `.invite(email, role)`, `.revoke_invite(id)`,
 `.accept(token)`, `.set_role(user_id, role)`, `.remove(user_id)`, `.invoices()`.
@@ -182,7 +189,7 @@ pip install orderfill
 
 ## Help
 
-Docs: <https://orderfill.trade/docs>. Questions and problems: <support@orderfill.trade>.
+Docs: <https://docs.orderfill.trade>. Questions and problems: <support@orderfill.trade>.
 
 ## Licence
 

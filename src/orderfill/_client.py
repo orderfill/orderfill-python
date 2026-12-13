@@ -718,16 +718,27 @@ class AccountHandle:
         price: float | None = None,
         stop_loss: float | None = None,
         take_profit: float | None = None,
+        stop_loss_pips: float | None = None,
+        stop_loss_percent: float | None = None,
+        take_profit_pips: float | None = None,
+        take_profit_percent: float | None = None,
         comment: str | None = None,
         magic: int | None = None,
         idempotency_key: str | None = None,
     ) -> OrderResult:
         """Place an order by canonical name (``"XAUUSD"``), or the broker's exact name.
 
+        Each stop is given one way only: a price (``stop_loss``), a distance in
+        pips (``stop_loss_pips``) or a percent of the entry price
+        (``stop_loss_percent``); the same for ``take_profit``.
+
         ``ok=False`` on the result is the broker declining, with its reason in
         ``message``. It is an answer, not an exception.
         """
-        order = _order(symbol, side, volume, kind, price, stop_loss, take_profit, comment, magic)
+        order = _order(
+            symbol, side, volume, kind, price, stop_loss, take_profit, comment, magic,
+            stop_loss_pips, stop_loss_percent, take_profit_pips, take_profit_percent,
+        )
         body = await self._mutate(
             "POST", "/orders", "orders.place", order, _key(idempotency_key), body=order
         )
@@ -743,12 +754,19 @@ class AccountHandle:
         price: float | None = None,
         stop_loss: float | None = None,
         take_profit: float | None = None,
+        stop_loss_pips: float | None = None,
+        stop_loss_percent: float | None = None,
+        take_profit_pips: float | None = None,
+        take_profit_percent: float | None = None,
     ) -> OrderCheck:
         """What the broker would say to this order, margin included, without sending it."""
         body = await self._client._request(
             "POST",
             self._path("/orders/check"),
-            body=_order(symbol, side, volume, kind, price, stop_loss, take_profit, None, None),
+            body=_order(
+                symbol, side, volume, kind, price, stop_loss, take_profit, None, None,
+                stop_loss_pips, stop_loss_percent, take_profit_pips, take_profit_percent,
+            ),
         )
         return decode(OrderCheck, body["check"])
 
@@ -765,10 +783,22 @@ class AccountHandle:
         price: float | None = None,
         stop_loss: float | None = None,
         take_profit: float | None = None,
+        stop_loss_pips: float | None = None,
+        stop_loss_percent: float | None = None,
+        take_profit_pips: float | None = None,
+        take_profit_percent: float | None = None,
         idempotency_key: str | None = None,
     ) -> OrderResult:
         """Move a pending order's price or stops. Anything you leave out is kept."""
-        changes = {"price": price, "stop_loss": stop_loss, "take_profit": take_profit}
+        changes = {
+            "price": price,
+            "stop_loss": stop_loss,
+            "take_profit": take_profit,
+            "stop_loss_pips": stop_loss_pips,
+            "stop_loss_percent": stop_loss_percent,
+            "take_profit_pips": take_profit_pips,
+            "take_profit_percent": take_profit_percent,
+        }
         body = await self._mutate(
             "PATCH", f"/orders/{escape(ticket, safe='')}", "orders.modify", {"ticket": ticket, **changes},
             _key(idempotency_key), body=changes,
@@ -781,9 +811,21 @@ class AccountHandle:
         *,
         stop_loss: float | None = None,
         take_profit: float | None = None,
+        stop_loss_pips: float | None = None,
+        stop_loss_percent: float | None = None,
+        take_profit_pips: float | None = None,
+        take_profit_percent: float | None = None,
         idempotency_key: str | None = None,
     ) -> OrderResult:
-        changes = {"stop_loss": stop_loss, "take_profit": take_profit}
+        """Move an open position's stops. Each stop is one way only: price, pips or percent."""
+        changes = {
+            "stop_loss": stop_loss,
+            "take_profit": take_profit,
+            "stop_loss_pips": stop_loss_pips,
+            "stop_loss_percent": stop_loss_percent,
+            "take_profit_pips": take_profit_pips,
+            "take_profit_percent": take_profit_percent,
+        }
         body = await self._mutate(
             "PATCH", f"/positions/{escape(ticket, safe='')}", "positions.modify", {"ticket": ticket, **changes},
             _key(idempotency_key), body=changes,
@@ -791,12 +833,18 @@ class AccountHandle:
         return decode(OrderResult, body["result"])
 
     async def close_position(
-        self, ticket: str, *, volume: float | None = None, idempotency_key: str | None = None
+        self,
+        ticket: str,
+        *,
+        volume: float | None = None,
+        percent: float | None = None,
+        idempotency_key: str | None = None,
     ) -> OrderResult:
-        """Close at market, or part of it with ``volume``."""
+        """Close at market, or part of it with ``volume`` (lots) or ``percent``, not both."""
         body = await self._mutate(
-            "DELETE", f"/positions/{escape(ticket, safe='')}", "positions.close", {"ticket": ticket, "volume": volume},
-            _key(idempotency_key), query={"volume": None if volume is None else str(volume)},
+            "DELETE", f"/positions/{escape(ticket, safe='')}", "positions.close", {"ticket": ticket, "volume": volume, "percent": percent},
+            _key(idempotency_key),
+            query={"volume": None if volume is None else str(volume), "percent": None if percent is None else str(percent)},
         )
         return decode(OrderResult, body["result"])
 
@@ -805,16 +853,20 @@ class AccountHandle:
         *,
         symbol: str | None = None,
         filter: CloseFilter | None = None,
+        percent: float | None = None,
         idempotency_key: str | None = None,
     ) -> CloseSummary:
         """Close everything, or one symbol, or only the winners or losers.
+
+        ``percent`` closes that share of each matching position.
 
         Closes the broker accepted but had not confirmed come back in ``pending``.
         They are not failures; look again in a moment rather than retrying.
         """
         body = await self._mutate(
-            "DELETE", "/positions", "positions.closeAll", {"symbol": symbol, "filter": filter},
-            _key(idempotency_key), query={"symbol": symbol, "filter": filter},
+            "DELETE", "/positions", "positions.closeAll", {"symbol": symbol, "filter": filter, "percent": percent},
+            _key(idempotency_key),
+            query={"symbol": symbol, "filter": filter, "percent": None if percent is None else str(percent)},
         )
         return decode(CloseSummary, body["result"])
 
@@ -843,6 +895,10 @@ def _order(
     take_profit: float | None,
     comment: str | None,
     magic: int | None,
+    stop_loss_pips: float | None,
+    stop_loss_percent: float | None,
+    take_profit_pips: float | None,
+    take_profit_percent: float | None,
 ) -> dict[str, Any]:
     return {
         "symbol": symbol,
@@ -852,6 +908,10 @@ def _order(
         "price": price,
         "stop_loss": stop_loss,
         "take_profit": take_profit,
+        "stop_loss_pips": stop_loss_pips,
+        "stop_loss_percent": stop_loss_percent,
+        "take_profit_pips": take_profit_pips,
+        "take_profit_percent": take_profit_percent,
         "comment": comment,
         "magic": magic,
     }

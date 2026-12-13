@@ -299,6 +299,11 @@ class OrderResult:
     message: str
     #: MT4 only: after a partial close, the ticket the rest of the position now has.
     remaining_ticket: str | None = None
+    #: The stop prices that were set. Absent on older servers.
+    stop_loss: float | None = None
+    take_profit: float | None = None
+    #: The lots a close actually closed. Absent on older servers.
+    volume: float | None = None
     #: Absent on older servers.
     timings: Timings | None = None
 

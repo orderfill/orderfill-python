@@ -38,6 +38,20 @@ async def test_orders_go_out_camel_case_with_a_key() -> None:
     assert seen[0].headers["idempotency-key"]
 
 
+async def test_stops_in_pips_and_percent_and_closing_by_percent() -> None:
+    summary = {"result": {"ok": True, "requested": 0, "closed": 0, "pending": [], "failures": [], "message": "closed 0/0"}}
+    client, seen = client_for(lambda r, n: httpx.Response(200, json=summary if n == 4 else RESULT))
+    account = client.account("acc-1")
+    await account.place_order("XAUUSD", "buy", 0.1, stop_loss_pips=20, take_profit_percent=1)
+    await account.modify_position("9", stop_loss_pips=15)
+    await account.close_position("9", percent=50)
+    await account.close_positions(symbol="XAUUSD", percent=50)
+    assert json.loads(seen[0].content)["stopLossPips"] == 20 and json.loads(seen[0].content)["takeProfitPercent"] == 1
+    assert json.loads(seen[1].content) == {"stopLossPips": 15}
+    assert seen[2].url.params["percent"] == "50"
+    assert seen[3].url.params["percent"] == "50"
+
+
 async def test_every_call_that_changes_the_account_carries_a_key() -> None:
     summary = {"result": {"ok": True, "requested": 0, "closed": 0, "pending": [], "failures": [], "message": "closed 0/0"}}
     client, seen = client_for(lambda r, n: httpx.Response(200, json=summary if n == 4 else RESULT))
